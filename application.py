@@ -112,24 +112,69 @@ def create_db_table():
 
 def insert_data_into_db(payload):
     """
-    Stub for database communication.
-    Implement this function to insert the data into the database.
-    NOTE: Our autograder will automatically insert data into the DB automatically keeping in mind the explained SCHEMA, you dont have to insert your own data.
+    Insert a new event into the events table.
     """
     create_db_table()
-    # TODO: Implement the database call    
-    
-    raise NotImplementedError("Database insert function not implemented.")
 
-#Database Function Stub
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            insert_sql = """
+            INSERT INTO events (title, description, image_url, date, location)
+            VALUES (%s, %s, %s, %s, %s)
+            """
+            cursor.execute(insert_sql, (
+                payload.get("title"),
+                payload.get("description"),
+                payload.get("image_url"),
+                payload.get("date"),
+                payload.get("location")
+            ))
+        connection.commit()
+        logging.info("Event inserted successfully")
+    except Exception as e:
+        logging.exception("Failed to insert event into database")
+        raise RuntimeError(f"Database insert failed: {str(e)}")
+    finally:
+        connection.close()
+
+
 def fetch_data_from_db():
     """
-    Stub for database communication.
-    Implement this function to fetch your data from the database.
+    Fetch all events from the database in ascending order of date.
+    Return them as a list of objects.
     """
-    # TODO: Implement the database call
-    
-    raise NotImplementedError("Database fetch function not implemented.")
+    create_db_table()
+
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            fetch_sql = """
+            SELECT title, description, image_url, date, location
+            FROM events
+            ORDER BY date ASC
+            """
+            cursor.execute(fetch_sql)
+            rows = cursor.fetchall()
+
+        results = []
+        for row in rows:
+            event = {
+                "title": row[0],
+                "description": row[1],
+                "image_url": row[2],
+                "date": row[3].strftime("%a, %d %b %Y 00:00:00 GMT"),
+                "location": row[4]
+            }
+            results.append(event)
+
+        logging.info("Events fetched successfully")
+        return results
+    except Exception as e:
+        logging.exception("Failed to fetch events from database")
+        raise RuntimeError(f"Database fetch failed: {str(e)}")
+    finally:
+        connection.close()
 
 if __name__ == '__main__':
     application.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
